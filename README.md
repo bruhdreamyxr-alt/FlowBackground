@@ -169,7 +169,7 @@ without starting After Effects.
 | Suite | What it proves | Checks |
 | --- | --- | --- |
 | `flow-test-node.js` | the engine: which file wins, cache-busting, swaps, theme validation, the canvas hook | 71 |
-| `flow-test-panel.js` | the panel: folder resolution, saving, the hidden launcher, diagnostics | 68 |
+| `flow-test-panel.js` | the panel: folder resolution, saving, adaptive AE theming, the hidden launcher, diagnostics | 70 |
 | `flow-test-install.ps1` | install / backup / idempotency / uninstall on stock *and* hand-edited Flow | 48 |
 | `flow-test-visual.ps1` | **real headless Chrome**: the CSS really loads, the picture really decodes and paints, the veils really land, `#container` really stays transparent, scrollbars really are gone | 19 |
 

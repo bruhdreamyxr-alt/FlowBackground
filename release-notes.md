@@ -1,11 +1,16 @@
-# Flow Background v1.0.96
+# Flow Background v1.0.97
 
 ## What's new
 
-The update check reports results in an in-panel modal instead of JavaScript
-alerts. Up-to-date status, errors, and download progress are shown in the panel.
-Uninstalling the engine now restores the original indentation around Flow's
-`</head>` tag.
+The panel now matches your After Effects interface theme automatically,
+including dark, medium, and light Appearance settings. It also updates the
+accent color when the AE system highlight changes.
+
+Developer reload was redesigned for workspace-linked testing, and narrow panels
+now keep controls readable when resized.
+
+The background engine now avoids redundant CSS updates, polls less frequently,
+and skips hidden-panel scans to reduce movement stutter.
 
 ## Current features
 

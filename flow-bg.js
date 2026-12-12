@@ -57,7 +57,8 @@
                  'bg', 'backgrounds', 'images', 'img', 'assets', 'media'];
   var CANDIDATE_NAMES = ['bg.gif', 'bg.png', 'bg.jpg', 'bg.webp', 'background.gif',
                          'background.png', 'background.jpg', 'my-bg.gif', 'flow-bg.gif'];
-  var POLL_MS = 1500;        // "did my file change?" safety net`n  var HIDDEN_POLL_MS = 5000;  // slower while the panel is hidden
+  var POLL_MS = 3000;        // safety net - fs.watch provides instant swaps
+  var HIDDEN_POLL_MS = 10000; // slower while the panel is hidden
   var REDISCOVER_MS = 20000; // "did I add a file under a different name?"
   var DEBUG = /[?&]flowbgdebug/.test(window.location.search);
 
@@ -392,11 +393,15 @@
       /*  Drop the ?v= cache-buster on non-Windows file URLs (no drive letter). */
       var noDriveLetter = !/^file:\/\/\/[a-z]:/i.test(url || '');
       var fileUrl = noDriveLetter ? url : (url + '?v=' + token);
-      s.setProperty('--flow-bg-file', "url('" + fileUrl + "')");
-      s.setProperty('--flow-bg-active', '1');
+      var curFile = s.getPropertyValue('--flow-bg-file');
+      var wantedFile = "url('" + fileUrl + "')";
+      if (curFile !== wantedFile) { s.setProperty('--flow-bg-file', wantedFile); }
+      if (s.getPropertyValue('--flow-bg-active') !== '1') { s.setProperty('--flow-bg-active', '1'); }
     } else {
-      s.setProperty('--flow-bg-active', '0');
-      if (!cssAuthored) { s.setProperty('--flow-bg-file', 'none'); }
+      if (s.getPropertyValue('--flow-bg-active') !== '0') { s.setProperty('--flow-bg-active', '0'); }
+      if (!cssAuthored && s.getPropertyValue('--flow-bg-file') !== 'none') {
+        s.setProperty('--flow-bg-file', 'none');
+      }
     }
     if (state.url !== url || state.token !== token) {
       say(url ? 'background = ' + label + '  [v=' + token + ']'
@@ -542,6 +547,7 @@
   /* ---- the scan, and everything that triggers one -------------------------- */
   function scan() {
     state.scans++;
+    if (document.hidden) { return; }
     try { if (fs) { scanNode(); } else { scanXhr(state.scans); } }
     catch (e) { say('scan failed: ' + e); }
     try { scanTheme(); }

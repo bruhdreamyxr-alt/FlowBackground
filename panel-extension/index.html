@@ -3,8 +3,78 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
   <title>Flow Background</title>
-  <link rel="stylesheet" href="css/panel.css">
+  <style>
+    .row,
+    .picture-actions,
+    .setup-actions,
+    .utility-actions {
+      display: flex !important;
+      flex-direction: column !important;
+      flex-wrap: nowrap !important;
+    }
+
+    .row > button,
+    .picture-actions > button,
+    .setup-actions > button,
+    .utility-actions > button {
+      width: 100% !important;
+      min-width: 0 !important;
+      max-width: none !important;
+      flex: none !important;
+    }
+
+    @media (max-width: 260px) {
+      .row,
+      .picture-actions,
+      .setup-actions,
+      .utility-actions {
+        display: flex !important;
+        flex-direction: column !important;
+        flex-wrap: nowrap !important;
+      }
+
+      .row > button,
+      .picture-actions > button,
+      .setup-actions > button,
+      .utility-actions > button {
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: none !important;
+        flex: none !important;
+      }
+
+      .field {
+        display: grid !important;
+        grid-template-columns: minmax(0, 1fr) 42px !important;
+      }
+
+      .field > span {
+        grid-column: 1 / -1 !important;
+      }
+
+      .field > select,
+      .field > input[type="color"] {
+        grid-column: 1 / -1 !important;
+      }
+    }
+  </style>
+  <script>
+    (function () {
+      var token = String(Date.now());
+      var css = document.createElement('link');
+      css.rel = 'stylesheet';
+      css.href = 'css/panel.css?v=' + token;
+      document.head.appendChild(css);
+      var script = document.createElement('script');
+      script.src = 'js/panel.js?v=' + token;
+      script.defer = false;
+      document.head.appendChild(script);
+    })();
+  </script>
 </head>
 <body>
 
@@ -21,7 +91,7 @@
 
   <section>
     <h2>Picture</h2>
-    <div class="row">
+    <div class="row picture-actions">
       <button id="btn-pick" class="primary">Choose picture…</button>
       <button id="btn-clear">Clear</button>
       <button id="btn-open">Open folder</button>
@@ -110,11 +180,11 @@
     <p class="hint">Flow itself lives in Program&nbsp;Files, so the background engine has to be
       copied into it once, with one admin prompt. Changing the picture and the colours
       in this panel never needs admin rights again.</p>
-    <div class="row">
+    <div class="row setup-actions">
       <button id="btn-install">Install into Flow</button>
       <button id="btn-uninstall">Remove from Flow</button>
     </div>
-    <div class="row">
+    <div class="row utility-actions">
       <button id="btn-diag">Copy diagnostics</button>
       <button id="btn-update">Check for updates</button>
       <button id="btn-clear-cache">Clear cache</button>
@@ -135,7 +205,5 @@
       </div>
     </div>
   </div>
-
-  <script src="js/panel.js"></script>
 </body>
 </html>

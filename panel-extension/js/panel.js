@@ -123,6 +123,59 @@
     env.flowIndex = env.flowDir ? join(env.flowDir, 'panel', 'index.html') : '';
   }
 
+  var lastAEThemeKey = '';
+
+  function skinnedColor(value) {
+    var c = value && value.color ? value.color : value;
+    if (!c) { return null; }
+    var r = Number(c.red);
+    var g = Number(c.green);
+    var b = Number(c.blue);
+    if (!isFinite(r) || !isFinite(g) || !isFinite(b)) { return null; }
+    r = Math.max(0, Math.min(255, r));
+    g = Math.max(0, Math.min(255, g));
+    b = Math.max(0, Math.min(255, b));
+    return { r: r, g: g, b: b, hex: '#' + [r, g, b].map(function (n) {
+      var h = Math.round(n).toString(16);
+      return h.length < 2 ? '0' + h : h;
+    }).join('') };
+  }
+
+  function applyAETheme() {
+    var host = null;
+    try {
+      var raw = window.__adobe_cep__.getHostEnvironment();
+      host = typeof raw === 'string' ? JSON.parse(raw) : raw;
+    } catch (e) {}
+    if (!host || !host.appSkinInfo) { return false; }
+
+    var skin = host.appSkinInfo;
+    var panel = skinnedColor(skin.panelBackgroundColor);
+    var bar = skinnedColor(skin.appBarBackgroundColor);
+    var highlight = skinnedColor(skin.systemHighlightColor);
+    var base = panel || bar;
+    if (!base) { return false; }
+
+    var luminance = (base.r * 299 + base.g * 587 + base.b * 114) / 1000;
+    var mode = luminance > 155 ? 'light' : (luminance < 82 ? 'dark' : 'medium');
+    var key = mode + '|' + base.hex + (highlight ? '|' + highlight.hex : '');
+    if (key === lastAEThemeKey) { return true; }
+    lastAEThemeKey = key;
+
+    var root = document.documentElement;
+    if (root && root.setAttribute) { root.setAttribute('data-ae-theme', mode); }
+    var style = root && root.style;
+    if (!style) { return true; }
+
+    style.setProperty('--ae-panel', base.hex);
+    style.setProperty('--bg', base.hex);
+    if (highlight) {
+      style.setProperty('--accent', highlight.hex);
+      style.setProperty('--accent-strong', highlight.hex);
+    }
+    return true;
+  }
+
   /* ---- what is in the picture folder right now ---------------------------- */
   function pictures() {
     var out = [], names;
@@ -955,12 +1008,14 @@ function restartAE() {
       setupEnv();
       ensureDir(env.userDir);
       ensureDebugMode();
+      applyAETheme();
       loadTheme();
       syncUI();
       wire();
       refresh();
       rebuildCustomPresets();
       setInterval(refresh, 1500);
+      setInterval(applyAETheme, 2000);
       setTimeout(function () { checkUpdates(true); }, 4000);
       try {
         var welcomed = false;
@@ -988,13 +1043,32 @@ function restartAE() {
     var h1 = (typeof document.querySelector === 'function') ? document.querySelector('h1') : (document.getElementsByTagName ? document.getElementsByTagName('h1')[0] : null);
     if (!h1) { return; }
     var menu = document.createElement('div');
-    menu.style.cssText = 'position:fixed;display:none;z-index:9999;background:#1e1e22;border:1px solid #444;padding:4px 0;min-width:200px;font:12px sans-serif;border-radius:6px;';
+    menu.style.cssText = 'position:fixed;display:none;z-index:9999;background:var(--surface-2);color:var(--text);border:1px solid var(--line-strong);padding:4px 0;min-width:220px;font:12px sans-serif;border-radius:8px;box-shadow:0 12px 32px rgba(0,0,0,.35);';
     var item = document.createElement('div');
-    item.textContent = 'Restart & reload extension';
-    item.style.cssText = 'padding:6px 12px;cursor:pointer;color:#e8e8ee;';
-    item.addEventListener('mouseenter', function () { this.style.background = '#333'; });
+    var developerMode = false;
+    try { developerMode = fs && exists(join(env.extDir, '.flowbg-dev')); } catch (e) {}
+    item.textContent = developerMode ? 'Reload extension (developer)' : 'Reload extension';
+    item.style.cssText = 'padding:6px 12px;cursor:pointer;color:var(--text);';
+    item.addEventListener('mouseenter', function () { this.style.background = 'var(--accent-soft)'; });
     item.addEventListener('mouseleave', function () { this.style.background = 'transparent'; });
-    item.addEventListener('click', function () { menu.style.display = 'none'; window.location.reload(); });
+    item.addEventListener('click', function () {
+      menu.style.display = 'none';
+      var url = String(window.location.href || '').split('#')[0].split('?')[0];
+      var reloadUrl = url + '?flowbg-reload=' + Date.now();
+      try {
+        var links = document.querySelectorAll ? document.querySelectorAll('link[rel="stylesheet"]') : [];
+        for (var i = 0; i < links.length; i++) {
+          if (/panel\.css/i.test(String(links[i].href || links[i].getAttribute('href') || ''))) {
+            links[i].href = 'css/panel.css?v=' + Date.now();
+          }
+        }
+      } catch (e) {}
+      try { window.location.replace(reloadUrl); }
+      catch (e) {
+        try { window.location.reload(true); }
+        catch (e2) { window.location.reload(); }
+      }
+    });
     menu.appendChild(item);
     document.body.appendChild(menu);
     h1.addEventListener('contextmenu', function (e) { e.preventDefault(); menu.style.left = e.clientX + 'px'; menu.style.top = e.clientY + 'px'; menu.style.display = 'block'; });

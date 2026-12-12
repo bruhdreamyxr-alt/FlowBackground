@@ -24,8 +24,10 @@ const vm = require('vm');
 const HERE = __dirname;
 const PANEL_JS  = path.join(HERE, 'panel-extension', 'js', 'panel.js');
 const PANEL_HTML = path.join(HERE, 'panel-extension', 'index.html');
+const PANEL_CSS = path.join(HERE, 'panel-extension', 'css', 'panel.css');
 const HTML = fs.readFileSync(PANEL_HTML, 'utf8');
 const CODE = fs.readFileSync(PANEL_JS, 'utf8');
+const CSS = fs.readFileSync(PANEL_CSS, 'utf8');
 const BUNDLE = (function () {
   const m = /ExtensionBundleId="([^"]+)"/.exec(fs.readFileSync(path.join(HERE, 'panel-extension', 'CSXS', 'manifest.xml'), 'utf8'));
   return m ? m[1] : 'com.antho.flowbg.panel';
@@ -350,6 +352,13 @@ fs.utimesSync(shipped, new Date(payloadTime - 60000), new Date(payloadTime - 600
 const p8c = boot();
 check('out-of-date engine is called out', /newer than the engine/.test(p8c.els.banner.innerHTML),
       p8c.els.banner.innerHTML.slice(0, 70));
+
+check('AE host skin detection is wired', /getHostEnvironment/.test(CODE) &&
+      /appSkinInfo/.test(CODE) && /systemHighlightColor/.test(CODE),
+      'host skin API is present');
+check('AE light and medium CSS modes exist',
+      /data-ae-theme="light"/.test(CSS) && /data-ae-theme="medium"/.test(CSS),
+      'adaptive CSS modes are present');
 
 console.log('\n' + '='.repeat(58));
 console.log('  panel.js live behaviour: ' + (pass + fail) + ' checks, ' + fail + ' failed');
